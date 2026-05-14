@@ -1,0 +1,78 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./farmacia.db"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("PHARMACIST") // ADMIN, PHARMACIST
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sales     Sale[]
+}
+
+model Supplier {
+  id        Int       @id @default(autoincrement())
+  name      String
+  phone     String?
+  email     String?
+  address   String?
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+}
+
+model Product {
+  id             Int       @id @default(autoincrement())
+  code           String    @unique
+  name           String
+  description    String?
+  purchasePrice  Float     @default(0) // Preço de compra (fornecedor)
+  price          Float     // Preço de venda (cliente final)
+  quantity       Int       @default(0)
+  minStock       Int       @default(10)
+  expirationDate DateTime?
+  supplierId     Int?
+  active         Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  supplier       Supplier? @relation(fields: [supplierId], references: [id])
+  saleItems      SaleItem[]
+}
+
+model Sale {
+  id            Int       @id @default(autoincrement())
+  invoiceNumber String    @unique
+  customerName  String?   @default("Consumidor Final")
+  total         Float
+  totalCost     Float     @default(0) // Custo total dos produtos vendidos
+  profit        Float     @default(0) // Lucro da venda
+  userId        Int
+  createdAt     DateTime  @default(now())
+  user          User      @relation(fields: [userId], references: [id])
+  items         SaleItem[]
+}
+
+model SaleItem {
+  id          Int     @id @default(autoincrement())
+  saleId      Int
+  productId   Int
+  productName String
+  purchasePrice Float @default(0) // Snapshot do preço de compra
+  price       Float   // Snapshot do preço de venda
+  quantity    Int
+  subtotal    Float
+  cost        Float   @default(0) // Custo total do item (purchasePrice * quantity)
+  profit      Float   @default(0) // Lucro do item (subtotal - cost)
+  sale        Sale    @relation(fields: [saleId], references: [id])
+  product     Product @relation(fields: [productId], references: [id])
+}
